@@ -5,7 +5,7 @@
  * @brief  Runs the add-on as SteamVR would, next to a stand-in for Sony's driver, with a recording of a simulated
  *         room played in real time. Checks that lighthouse devices end up where they really are.
  *
- * fake-steamvr <add-on dll> <winusb or libusb> <recording> [room]
+ * fake-steamvr <add-on dll> <winusb or libusb> <recording> [room] [norecord]
  */
 #include "packets.hpp"
 
@@ -341,12 +341,16 @@ main(int argc, char **argv)
 {
 	setvbuf(stdout, nullptr, _IONBF, 0);
 	if (argc < 4) {
-		printf("fake-steamvr <add-on dll> <folder of the fakes> <recording> [room]\n");
+		printf("fake-steamvr <add-on dll> <folder of the fakes> <recording> [room] [norecord]\n");
 		return 1;
 	}
 	const std::string fakes = argv[2];
 	const bool libusb = fakes.find("libusb") != std::string::npos;
-	const bool with_room = argc > 4;
+	bool with_room = false, no_record = false;
+	for (int i = 4; i < argc; i++) {
+		with_room |= strcmp(argv[i], "room") == 0;
+		no_record |= strcmp(argv[i], "norecord") == 0;
+	}
 
 	// The add-on first here, then Sony's. SteamVR does it in either order.
 	const HMODULE addon = load(argv[1]);
@@ -365,6 +369,17 @@ main(int argc, char **argv)
 	const auto send = [&](int endpoint, const packets::Bytes &b) { feed(endpoint, b.data(), b.size()); };
 
 	Context context;
+	if (no_record) {
+		// The headset sends its calibration before SteamVR gets to us, and only then.
+		context.settings.bools["driver_psvr2_lhsync.record"] = false;
+		std::ifstream in(argv[3]);
+		std::string word;
+		while (in >> word && word != "C") {
+		}
+		in >> word;
+		send(0x8b, packets::calibration(unhex(word)));
+		Sleep(300);
+	}
 	if (provider->Init(&context) != vr::VRInitError_None) {
 		printf("FAILED: Init\n");
 		return 1;
@@ -412,7 +427,9 @@ main(int argc, char **argv)
 		if (kind == "C") {
 			std::string hex;
 			s >> hex;
-			send(0x8b, packets::calibration(unhex(hex)));
+			if (!no_record) {
+				send(0x8b, packets::calibration(unhex(hex)));
+			}
 		} else if (kind == "S") {
 			std::string serial;
 			int channel;

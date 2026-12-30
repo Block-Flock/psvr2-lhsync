@@ -54,7 +54,7 @@ jobs:
             }
           }
           $script:bad = 0
-          Finish @((Start-One sony winusb @()), (Start-One toolkit libusb @()))
+          Finish @((Start-One sony winusb @()), (Start-One toolkit libusb @('norecord')))
           # Afterwards, as every program sees the room.
           Finish @(Start-One openhouse winusb @('room'))
           exit $script:bad

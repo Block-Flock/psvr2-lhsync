@@ -42,6 +42,9 @@ Headset::set_sync(psvr2_lighthouse_sync *to)
 {
 	std::lock_guard<std::mutex> lock(mutex);
 	ls = to;
+	if (ls != nullptr && !calibration.empty()) { // The headset won't send it again.
+		psvr2_lighthouse_sync_set_calibration(ls, calibration.data(), calibration.size());
+	}
 }
 
 Headset::Status
@@ -249,6 +252,7 @@ Headset::set_calibration(const uint8_t *data, size_t size)
 	if (ls == nullptr || !psvr2_lighthouse_sync_set_calibration(ls, data, size)) {
 		return false;
 	}
+	calibration.assign(data, data + size);
 	now.calibration = true;
 	return true;
 }

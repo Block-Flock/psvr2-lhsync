@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSL-1.0
 cmake_minimum_required(VERSION 3.16)
 project(psvr2-lhsync CXX)
+include(CTest)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 	set(CMAKE_BUILD_TYPE RelWithDebInfo)
@@ -30,7 +31,6 @@ else()
 	target_link_libraries(psvr2-lhsync PUBLIC rt)
 endif()
 
-include(CTest)
 if(BUILD_TESTING)
 	add_executable(
 		lhsync-tests tests/tests_psvr2_lighthouse_sync.cpp third_party/Catch2/catch_amalgamated.cpp

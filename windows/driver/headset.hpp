@@ -86,7 +86,7 @@ private:
 	int64_t vts_ns = 0;
 	int64_t host_minus_vts_ns = 0;
 	int clock_samples = 0;
-	std::vector<uint8_t> partial_ld, partial_vd;
+	std::vector<uint8_t> calibration, partial_ld, partial_vd;
 };
 
 } // namespace lhwin
