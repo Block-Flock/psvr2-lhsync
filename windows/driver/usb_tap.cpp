@@ -96,6 +96,10 @@ note_command(const uint8_t *setup, const uint8_t *data, size_t size)
 	if (!active || (setup[0] & 0x80) != 0) {
 		return;
 	}
+	// Sent about ten times a second with a counter in it. It would push out all others.
+	if (data != nullptr && size >= 4 && data[0] == 0x0a && data[1] == 0 && data[2] == 1 && data[3] == 0) {
+		data = nullptr;
+	}
 	std::string line = "command:";
 	char hex[8];
 	for (int i = 0; i < 8; i++) {

@@ -3,8 +3,9 @@
 Lines your base stations, Index controllers and trackers up with a PS VR2 in SteamVR, using only the headset's cameras. No
 tracker on the headset, no Space Calibrator.
 
-**This is a first test build. It has never run with a real PS VR2 on Windows.** It may well not work on your first try, and
-then your logs are exactly what we need. It only passed tests with a simulated headset.
+**This is a test build.** One tester has run the first one with a real PS VR2. It read everything it needs from the headset, but
+never aligned, because it got the length of the base stations' flashes wrong. That is fixed since `windows-test-2`, which aligns
+when it is fed that tester's recordings. **Nobody has seen it align in a real headset on Windows yet**, so your logs help a lot.
 
 It adds a small driver to SteamVR that listens to what Sony's driver gets from the headset. It doesn't change any of Sony's
 files, and sends nothing to the headset. To listen, it hooks into Sony's driver in memory while SteamVR runs.
@@ -46,9 +47,9 @@ files, and sends nothing to the headset. To listen, it hooks into Sony's driver 
 
 3. If **Camera calibration known** stays at `[..]`, turn the headset off and on once while SteamVR keeps running.
 4. Put the headset on and look around slowly, at every base station, for two or three minutes. When it works, your controllers
-   jump to where your hands are.
+   jump to where your hands are. With only two base stations it can take longer, and moving your hands helps to tell them apart.
 5. If **Headset's cameras report lights** stays at `[..]`, turn on the Sense controllers, wait a minute, and look again. Please tell
-   us if that changed anything. It is what we are most unsure about.
+   us if that changed anything. The first tester had them on, so we don't know yet if it works without.
 6. If it aligned: play a bit, and see if your hands stay in the right place.
 
 Play for five to ten minutes at most before you collect the logs, so that the file stays small.
@@ -102,7 +103,7 @@ base stations stay, as they are needed. You can open the zip and look before you
 
 ## Known limits
 
-- Windows was only tested with stand-ins for SteamVR and the headset, on GitHub's machines.
+- The current build was only tested with stand-ins for SteamVR and the headset, and with one tester's recordings.
 - 2.0 base stations have only been tried in simulation, on Linux too.
 - Nothing here helps with Sense controllers. They keep working as Sony's driver has them.
 - Every session is recorded for now, 150 MB at most, and the three newest are kept.

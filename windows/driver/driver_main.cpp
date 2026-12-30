@@ -153,6 +153,7 @@ struct Device
 	bool have_pose = false;
 	xrt_pose pose = {};
 	uint32_t channel = 0;
+	char letter = 0; //!< What a 1.0 station shows.
 };
 
 Device devices[vr::k_unMaxTrackedDeviceCount];
@@ -559,6 +560,7 @@ private:
 			const int channel = first_kind ? 0 : atoi(label.c_str());
 			std::lock_guard<std::mutex> lock(d.mutex);
 			d.channel = channel >= 1 && channel <= 16 ? (uint32_t)channel : 0;
+			d.letter = first_kind && label.size() == 1 ? label[0] : 0;
 			return;
 		}
 		const std::string system = property(container, vr::Prop_TrackingSystemName_String);
@@ -652,6 +654,7 @@ private:
 						std::lock_guard<std::mutex> lock(d.mutex);
 						if (d.have_pose) {
 							psvr2_lighthouse_sync_set_station(sync_ls, d.serial.c_str(), &d.pose, d.channel);
+							psvr2_lighthouse_sync_set_station_letter(sync_ls, d.serial.c_str(), d.letter);
 						}
 					}
 				}
