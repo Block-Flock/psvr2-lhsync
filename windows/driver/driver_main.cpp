@@ -411,7 +411,7 @@ public:
 			std::lock_guard<std::mutex> lock(log_mutex);
 			have_steamvr = false;
 		}
-		write_status("SteamVR is not running.\r\n");
+		write_status("SteamVR is not running. This is how it was before it stopped:\r\n\r\n" + last_status);
 		VR_CLEANUP_SERVER_DRIVER_CONTEXT();
 	}
 
@@ -451,6 +451,7 @@ private:
 	std::atomic<bool> running{false};
 	std::thread worker;
 	double next_look = 0;
+	std::string last_status; //!< The worker's, until it is joined.
 
 	void
 	start_tap()
@@ -668,7 +669,8 @@ private:
 
 			if (now >= next_status) {
 				next_status = now + 1;
-				write_status(describe(h, s, aligned, now));
+				last_status = describe(h, s, aligned, now);
+				write_status(last_status);
 			}
 			if (now >= next_log) {
 				next_log = now + (now - from < 120 ? 10 : 60);

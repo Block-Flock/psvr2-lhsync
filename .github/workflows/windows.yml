@@ -48,7 +48,7 @@ jobs:
               Get-Content "$out\$($r.name).txt" | Out-Host
               Get-Content "$out\$($r.name)\status.txt" -ErrorAction Continue | Out-Host
               if ($r.p.ExitCode -ne 0) { $script:bad++ }
-              if (Get-ChildItem -Recurse -File "$out\$($r.name)" | Select-String -Quiet SECRET) {
+              if (Get-ChildItem -Recurse -File "$out\$($r.name)" | Select-String -List SECRET) {
                 Write-Host "FAILED: a serial number was written"; $script:bad++
               }
             }
