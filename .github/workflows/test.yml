@@ -1,0 +1,16 @@
+# Copyright 2026, Block-Flock and contributors
+# SPDX-License-Identifier: BSL-1.0
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build && cmake --build build -j4
+      - run: ctest --test-dir build --output-on-failure
