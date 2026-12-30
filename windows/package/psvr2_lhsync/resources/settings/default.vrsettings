@@ -1,0 +1,6 @@
+{
+	"driver_psvr2_lhsync": {
+		"enable": true,
+		"record": true
+	}
+}

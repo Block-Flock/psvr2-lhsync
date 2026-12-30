@@ -1,0 +1,7 @@
+{
+	"alwaysActivate": true,
+	"name": "psvr2_lhsync",
+	"directory": "",
+	"resourceOnly": false,
+	"hmd_presence": []
+}

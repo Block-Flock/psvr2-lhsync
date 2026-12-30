@@ -22,7 +22,13 @@ if(LHSYNC_LOG)
 endif()
 target_compile_definitions(psvr2-lhsync PUBLIC _GNU_SOURCE)
 target_include_directories(psvr2-lhsync PUBLIC include src)
-target_link_libraries(psvr2-lhsync PUBLIC questlhsync Threads::Threads rt)
+target_link_libraries(psvr2-lhsync PUBLIC questlhsync Threads::Threads)
+if(WIN32)
+	add_link_options(-static)
+	add_subdirectory(windows)
+else()
+	target_link_libraries(psvr2-lhsync PUBLIC rt)
+endif()
 
 include(CTest)
 if(BUILD_TESTING)
@@ -32,4 +38,13 @@ if(BUILD_TESTING)
 	target_include_directories(lhsync-tests SYSTEM PRIVATE third_party/Catch2)
 	target_link_libraries(lhsync-tests PRIVATE psvr2-lhsync)
 	add_test(NAME simulated-rooms COMMAND lhsync-tests)
+
+	add_executable(
+		windows-parts-tests windows/tests/tests_parts.cpp windows/driver/headset.cpp
+		third_party/Catch2/catch_amalgamated.cpp
+		)
+	target_include_directories(windows-parts-tests SYSTEM PRIVATE third_party/Catch2)
+	target_include_directories(windows-parts-tests PRIVATE windows/driver)
+	target_link_libraries(windows-parts-tests PRIVATE psvr2-lhsync)
+	add_test(NAME windows-parts COMMAND windows-parts-tests)
 endif()

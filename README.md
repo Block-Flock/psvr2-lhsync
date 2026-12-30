@@ -6,8 +6,10 @@ says which station is which. No tracker on your head, no manual calibration, and
 **Want to play? Get [psvr2-ohls](https://github.com/Block-Flock/psvr2-ohls).** That is the whole driver for Linux, with this,
 OpenHouse and SlimeVR support built in, and one link to paste into Envision.
 
-This repo is only the part that works out the alignment, for people who want to read it, test it or use it in another driver. It
-doesn't talk to USB, to a headset or to a lighthouse driver by itself.
+**On Windows with SteamVR? [There is a test build](doc/windows.md)**, and it needs testers. It sits next to Sony's driver.
+
+The rest of this repo is only the part that works out the alignment, for people who want to read it, test it or use it in another driver. That
+part doesn't talk to USB, to a headset or to a lighthouse driver by itself.
 
 ## Build and test
 
@@ -16,7 +18,7 @@ cmake -S . -B build && cmake --build build -j4
 ctest --test-dir build --output-on-failure
 ```
 
-It needs a C++20 compiler, CMake and Linux. The tests simulate rooms with two to four stations, lamps, blinking lights,
+It needs a C++20 compiler and CMake, on Linux or on Windows with MinGW-w64. The tests simulate rooms with two to four stations, lamps, blinking lights,
 reflections, drift, jumps and restarts. No headset needed.
 
 To replay a recording made with `PSVR2_LIGHTHOUSE_SYNC_RECORD=<folder>` in psvr2-ohls:
@@ -90,6 +92,8 @@ Known limits:
 | `src/psvr2` | The sync |
 | `include` | The few Monado headers that it uses |
 | `third_party/questlhsync` | The solver from QuestLHSync, with changes |
+| `windows` | The SteamVR add-on for Windows, its scripts and its tests |
+| `third_party/minhook`, `third_party/openvr` | What the add-on needs |
 | `tests` | Simulated rooms, and the replay |
 | `tools/update-from-ohls.sh` | Copies the code from psvr2-ohls, where it is developed. Send changes there |
 
@@ -99,6 +103,8 @@ This repo used to have the whole driver in it. That is [psvr2-ohls](https://gith
 
 - The idea, and the solver for 2.0 stations: [QuestLHSync](https://github.com/CreoleVR/QuestLHSync) by CreoleVR and
   [YusufOzmen01's fork](https://github.com/YusufOzmen01/QuestLHSync), MIT.
+- How the Windows add-on moves devices also comes from QuestLHSync. It uses [MinHook](https://github.com/TsudaKageyu/minhook)
+  (BSD-2) and the [OpenVR](https://github.com/ValveSoftware/openvr) header (BSD-3).
 - [Monado](https://gitlab.freedesktop.org/monado/monado) for the headers, BSL-1.0. [Catch2](https://github.com/catchorg/Catch2)
   for the tests, BSL-1.0.
 - Everything else is BSL-1.0, and was largely written with Claude. Not affiliated with Sony or Valve.

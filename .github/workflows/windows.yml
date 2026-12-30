@@ -1,0 +1,87 @@
+# Copyright 2026, Block-Flock and contributors
+# SPDX-License-Identifier: BSL-1.0
+name: Windows
+on:
+  push:
+    branches: [main, windows]
+    tags: ['windows-*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gcc --version
+          cmake -S . -B build-win -G "MinGW Makefiles" "-DLHSYNC_VERSION=$env:GITHUB_REF_NAME $($env:GITHUB_SHA.Substring(0, 9))"
+          cmake --build build-win -j4
+          cmake --build build-win --target package-folder
+      - name: Tests of the parts
+        run: ctest --test-dir build-win --output-on-failure
+      - name: Install, uninstall and collect-logs
+        shell: powershell
+        run: ./windows/tests/test_scripts.ps1 build-win/package build-win/windows/fake-vrpathreg.exe
+      - name: The whole add-on, with stand-ins for SteamVR and the headset
+        shell: pwsh
+        run: |
+          $w = "$PWD\build-win\windows"
+          $out = "$PWD\out"
+          New-Item -ItemType Directory $out, $out\rec | Out-Null
+          $env:RECORD_TO = "$out\rec"
+          & build-win\lhsync-tests.exe "[record]"
+          $rec = (Get-ChildItem $out\rec\*.txt)[0].FullName
+          $dll = "$PWD\build-win\package\psvr2_lhsync\bin\win64\driver_psvr2_lhsync.dll"
+          function Start-One($name, $kind, $more) {
+            $env:PSVR2_LHSYNC_DIR = "$out\$name"
+            $p = Start-Process -PassThru -NoNewWindow "$w\fake-steamvr.exe" -RedirectStandardOutput "$out\$name.txt" `
+              -ArgumentList (@($dll, "$w\fake-$kind", $rec) + $more)
+            $null = $p.Handle
+            @{ name = $name; p = $p }
+          }
+          function Finish($all) {
+            foreach ($r in $all) {
+              if (-not $r.p.WaitForExit(240000)) { $r.p.Kill(); Write-Host "TIMEOUT"; $script:bad++; continue }
+              Write-Host "======== $($r.name): exit code $($r.p.ExitCode)"
+              Get-Content "$out\$($r.name).txt" | Out-Host
+              Get-Content "$out\$($r.name)\status.txt" -ErrorAction Continue | Out-Host
+              if ($r.p.ExitCode -ne 0) { $script:bad++ }
+              if (Get-ChildItem -Recurse -File "$out\$($r.name)" | Select-String -Quiet SECRET) {
+                Write-Host "FAILED: a serial number was written"; $script:bad++
+              }
+            }
+          }
+          $script:bad = 0
+          Finish @((Start-One sony winusb @()), (Start-One toolkit libusb @()))
+          # Afterwards, as every program sees the room.
+          Finish @(Start-One openhouse winusb @('room'))
+          exit $script:bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-output
+          path: out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psvr2-lhsync-windows
+          path: build-win/package
+  release:
+    if: startsWith(github.ref, 'refs/tags/windows-')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: psvr2-lhsync-windows
+          path: psvr2-lhsync-windows
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -qr psvr2-lhsync-windows.zip psvr2-lhsync-windows
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "Windows test build ($GITHUB_REF_NAME)" \
+            --notes "For testers. Never run with a real headset yet. Start with the guide: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/doc/windows.md" \
+            psvr2-lhsync-windows.zip
