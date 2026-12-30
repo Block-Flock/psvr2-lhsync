@@ -9,6 +9,7 @@
  * lighthouse devices as their driver reports them. How that is done follows QuestLHSync (MIT, CreoleVR).
  */
 #include "headset.hpp"
+#include "pose_hook.hpp"
 #include "space.hpp"
 #include "usb_tap.hpp"
 
@@ -271,27 +272,50 @@ on_pose(uint32_t id, vr::DriverPose_t &p)
 using PoseUpdated = void (*)(void *, uint32_t, const vr::DriverPose_t &, uint32_t);
 constexpr const char *HOSTS[] = {"IVRServerDriverHost_006", "IVRServerDriverHost_005", "IVRServerDriverHost_004"};
 constexpr int HOST_COUNT = 3;
-PoseUpdated host_original[HOST_COUNT];
 void *host_target[HOST_COUNT];
 thread_local bool inside = false;
 
-template <int I>
+} // namespace
+
+// What the hooked functions did before. By name, as assembly needs them.
+extern "C" {
+PoseUpdated lhsync_original_0, lhsync_original_1, lhsync_original_2;
+}
+
+namespace {
+
 void
-pose_updated(void *self, uint32_t id, const vr::DriverPose_t &pose, uint32_t size)
+pose_updated(PoseUpdated original, void *self, uint32_t id, const vr::DriverPose_t &pose, uint32_t size)
 {
-	if (inside || size != sizeof(vr::DriverPose_t)) {
-		host_original[I](self, id, pose, size);
+	if (inside) {
+		original(self, id, pose, size);
 		return;
 	}
 	inside = true;
 	vr::DriverPose_t changed = pose;
 	const bool use = on_pose(id, changed);
-	host_original[I](self, id, use ? changed : pose, size);
+	original(self, id, use ? changed : pose, size);
 	inside = false;
 }
 
+} // namespace
+
+static_assert(sizeof(vr::DriverPose_t) == LHWIN_POSE_SIZE);
+#define LHSYNC_HOOK(I)                                                                                                 \
+	extern "C" __attribute__((used)) void lhsync_pose_updated_##I(void *self, uint32_t id,                         \
+	                                                              const vr::DriverPose_t &pose, uint32_t size)     \
+	{                                                                                                              \
+		pose_updated(lhsync_original_##I, self, id, pose, size);                                               \
+	}                                                                                                              \
+	LHWIN_POSE_HOOK(lhsync_hook_##I, lhsync_pose_updated_##I, lhsync_original_##I)
+LHSYNC_HOOK(0);
+LHSYNC_HOOK(1);
+LHSYNC_HOOK(2);
+
+namespace {
+
 void
-hook_host(int i, void *replacement)
+hook_host(int i, void *replacement, PoseUpdated &original)
 {
 	vr::EVRInitError error = vr::VRInitError_None;
 	void *host = vr::VRDriverContext()->GetGenericInterface(HOSTS[i], &error);
@@ -304,7 +328,7 @@ hook_host(int i, void *replacement)
 			return;
 		}
 	}
-	if (MH_CreateHook(target, replacement, (void **)&host_original[i]) != MH_OK || MH_EnableHook(target) != MH_OK) {
+	if (MH_CreateHook(target, replacement, (void **)&original) != MH_OK || MH_EnableHook(target) != MH_OK) {
 		log_line(std::string("steamvr: can't hook ") + HOSTS[i]);
 		return;
 	}
@@ -401,9 +425,9 @@ public:
 		if (!minhook) {
 			minhook = MH_Initialize() == MH_OK;
 			if (minhook) {
-				hook_host(0, (void *)&pose_updated<0>);
-				hook_host(1, (void *)&pose_updated<1>);
-				hook_host(2, (void *)&pose_updated<2>);
+				hook_host(0, (void *)&lhsync_hook_0, lhsync_original_0);
+				hook_host(1, (void *)&lhsync_hook_1, lhsync_original_1);
+				hook_host(2, (void *)&lhsync_hook_2, lhsync_original_2);
 			} else {
 				log_line("steamvr: can't hook anything, devices won't be moved");
 			}

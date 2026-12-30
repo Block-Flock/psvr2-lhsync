@@ -4,6 +4,7 @@
 
 #include "headset.hpp"
 #include "packets.hpp"
+#include "pose_hook.hpp"
 #include "space.hpp"
 
 #include <cstdlib>
@@ -129,6 +130,59 @@ TEST_CASE("SteamVR's space is not guessed from nonsense")
 	});
 	CHECK_FALSE(f.space.valid);
 }
+
+// What SteamVR has one piece of code for: pose updates, and button presses with a handle of 64 bits.
+#if defined(__x86_64__)
+#define MS __attribute__((ms_abi, used))
+extern "C" {
+static struct
+{
+	int poses, buttons;
+	uint64_t handle, value;
+	double time;
+} hook_got;
+MS void
+test_hook_pose(void *, uint32_t id, const void *, uint32_t size)
+{
+	hook_got.poses += id == 5 && size == LHWIN_POSE_SIZE;
+}
+MS int
+test_hook_button(void *self, uint64_t handle, uint64_t value, double time)
+{
+	hook_got.buttons += self == &hook_got;
+	hook_got.handle = handle;
+	hook_got.value = value;
+	hook_got.time = time;
+	return 1234;
+}
+__attribute__((used)) void *test_hook_original = (void *)&test_hook_button;
+}
+typedef int(__attribute__((ms_abi)) HookButton)(void *, uint64_t, uint64_t, double);
+typedef int(__attribute__((ms_abi)) HookAny)(void *, uint64_t, uint64_t, uint64_t);
+LHWIN_POSE_HOOK(test_hook, test_hook_pose, test_hook_original);
+
+TEST_CASE("Only poses are taken by the hook")
+{
+	hook_got = {};
+	void *volatile hook = (void *)&test_hook; // Else the compiler calls it as what it is declared as.
+	const auto button = (HookButton *)hook;
+	CHECK(button(&hook_got, 0x1200000004, 1, 0.25) == 1234);
+	CHECK(hook_got.handle == 0x1200000004);
+	CHECK(hook_got.value == 1);
+	CHECK(hook_got.time == 0.25);
+
+	const auto any = (HookAny *)hook;
+	any(&hook_got, 0x1200000004, 0x7fff00000000, LHWIN_POSE_SIZE); // Leftovers of a pose.
+	any(&hook_got, 5, 1, LHWIN_POSE_SIZE);
+	any(&hook_got, 5, 0x7fff00000000, 1);
+	CHECK(hook_got.buttons == 4);
+	CHECK(hook_got.poses == 0);
+
+	any(&hook_got, 5, 0x7fff00000000, LHWIN_POSE_SIZE);
+	CHECK(hook_got.poses == 1);
+	CHECK(hook_got.buttons == 4);
+}
+#endif
 
 TEST_CASE("The headset's packets are understood")
 {

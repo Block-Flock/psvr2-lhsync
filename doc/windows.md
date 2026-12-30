@@ -105,7 +105,8 @@ base stations stay, as they are needed. You can open the zip and look before you
 
 - The current build was only tested with stand-ins for SteamVR and the headset, and with one tester's recordings.
 - 2.0 base stations have only been tried in simulation, on Linux too.
-- Nothing here helps with Sense controllers. They keep working as Sony's driver has them.
+- Nothing here helps with Sense controllers. They keep working as Sony's driver has them. Up to
+  `windows-test-4` their buttons stopped working, which `windows-test-5` should fix.
 - Every session is recorded for now, 150 MB at most, and the three newest are kept.
   To turn that off, set `"record": false` in
   `%LOCALAPPDATA%\Programs\psvr2-lhsync\psvr2_lhsync\resources\settings\default.vrsettings`.

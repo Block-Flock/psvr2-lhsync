@@ -111,6 +111,55 @@ struct Host : vr::IVRServerDriverHost
 	{}
 };
 
+//! Buttons, just the start of vr::IVRDriverInput. Handles use all 64 bits.
+constexpr uint64_t BUTTON = (7ull << 32) | 4;
+struct Input
+{
+	uint64_t handle = 0;
+	bool value = false;
+	double time = 0;
+
+	virtual vr::EVRInputError
+	CreateBooleanComponent(uint64_t, const char *, uint64_t *)
+	{
+		return vr::VRInputError_None;
+	}
+	virtual vr::EVRInputError
+	UpdateBooleanComponent(uint64_t h, bool v, double t)
+	{
+		handle = h;
+		value = v;
+		time = t;
+		return h == BUTTON ? vr::VRInputError_None : vr::VRInputError_InvalidHandle;
+	}
+};
+
+} // namespace
+
+/*
+ * SteamVR gives drivers objects that only pass calls on. Their functions are the same code for every interface, so one
+ * that is hooked for one is hooked for all.
+ */
+#define PASS_ON(N)                                                                                                     \
+	__asm__(".text\n.p2align 4\n.globl pass_on_" #N "\npass_on_" #N ":\n"                                          \
+	        "	movq 8(%rcx), %rcx\n	movq (%rcx), %rax\n	jmp *8*" #N "(%rax)\n	.p2align 4, 0xcc\n");      \
+	extern "C" void pass_on_##N()
+PASS_ON(0);
+PASS_ON(1);
+PASS_ON(2);
+PASS_ON(3);
+PASS_ON(4);
+PASS_ON(5);
+
+namespace {
+
+void (*const pass_on[])() = {pass_on_0, pass_on_1, pass_on_2, pass_on_3, pass_on_4, pass_on_5};
+struct PassOn
+{
+	void (*const *functions)() = pass_on;
+	void *to;
+};
+
 struct Settings : vr::IVRSettings
 {
 	std::map<std::string, bool> bools;
@@ -236,7 +285,9 @@ struct DriverLog : vr::IVRDriverLog
 
 struct Context : vr::IVRDriverContext
 {
-	Host host;
+	Host real_host;
+	Input real_input;
+	PassOn host{.to = &real_host}, input{.to = &real_input};
 	Settings settings;
 	Properties properties;
 	DriverLog log;
@@ -250,6 +301,9 @@ struct Context : vr::IVRDriverContext
 		const std::string s = name;
 		if (s == vr::IVRServerDriverHost_Version || s == "IVRServerDriverHost_005") {
 			return &host;
+		}
+		if (s == vr::IVRDriverInput_Version) {
+			return &input;
 		}
 		if (s == vr::IVRSettings_Version) {
 			return &settings;
@@ -391,7 +445,9 @@ main(int argc, char **argv)
 	for (FakeDevice &d : devices) {
 		d.added = true;
 	}
-	vr::IVRServerDriverHost *host = &context.host;
+	auto *host = (vr::IVRServerDriverHost *)(void *)&context.host;
+	auto *input = (vr::IVRDriverInput *)(void *)&context.input;
+	int presses = 0, lost_presses = 0;
 	const auto report = [&](uint32_t id, const Pose &at) {
 		const vr::DriverPose_t p = driver_pose(at);
 		host->TrackedDevicePoseUpdated(id, p, sizeof(p));
@@ -468,6 +524,12 @@ main(int argc, char **argv)
 				report(4 + (uint32_t)i, {IDENTITY, device[i]});
 			}
 			report(6, {IDENTITY, {1, 2, 3}});
+			// Buttons of any driver work as ever.
+			const bool down = ++presses % 2 == 0;
+			context.real_input = {};
+			const auto result = input->UpdateBooleanComponent(BUTTON, down, 0.25);
+			lost_presses += result != vr::VRInputError_None || context.real_input.handle != BUTTON ||
+			                context.real_input.value != down || context.real_input.time != 0.25;
 			for (uint32_t i = 1; i <= 3; i++) {
 				if (stations.count(devices[i].serial) != 0) {
 					report(i, stations[devices[i].serial]);
@@ -558,6 +620,7 @@ main(int argc, char **argv)
 	check(worst < 0.05, "to where they really are");
 	check(norm(stranger - V3{1, 2, 3}) < 1e-9, "devices of other drivers are left alone");
 	check(norm(head_off) < 1e-6, "so is the headset");
+	check(presses > 1000 && lost_presses == 0, "controllers' buttons get through");
 	check(after < 1e-9, "nothing is moved once SteamVR is done with the add-on");
 	check(read > 1000000, "Sony's driver still gets its data");
 	if (room != nullptr) {
