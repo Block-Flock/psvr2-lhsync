@@ -1,11 +1,10 @@
-# Windows test build
+# PS VR2 with base stations on Windows
 
 Lines your base stations, Index controllers and trackers up with a PS VR2 in SteamVR, using only the headset's cameras. No
 tracker on the headset, no Space Calibrator.
 
-**This is a test build.** With `windows-test-3` it aligned for the first tester with a real PS VR2, and held for a session of 28
-minutes, but drifted by some centimetres. `windows-test-4` follows the headset's own drift better. It has only been tried on that
-tester's recordings so far, so your logs help a lot.
+**It is new.** It works on the one real setup it has been used on so far, with two 1.0 base stations and PSVR2 Toolkit. Yours may
+be different, so tell us how it goes, and send the logs if something is off.
 
 It adds a small driver to SteamVR that listens to what Sony's driver gets from the headset. It doesn't change any of Sony's
 files, and sends nothing to the headset. To listen, it hooks into Sony's driver in memory while SteamVR runs.
@@ -24,13 +23,13 @@ files, and sends nothing to the headset. To listen, it hooks into Sony's driver 
 
 1. Turn off Space Calibrator, SpaceSync and anything else that moves devices: SteamVR > Settings > Startup / Shutdown >
    Manage Add-ons. Then close SteamVR.
-2. Download `psvr2-lhsync-windows.zip` from the [releases](https://github.com/Block-Flock/psvr2-lhsync/releases) and unpack all
+2. Download `psvr2-lhsync-windows.zip` from the [latest release](https://github.com/Block-Flock/psvr2-lhsync/releases/latest) and unpack all
    of it.
 3. Double-click `install.bat`. The files aren't signed, so Windows may ask if you trust them. If you'd rather not, stop here.
    It also turns on SteamVR's setting `activateMultipleDrivers`, which lets more than one driver run.
 4. Turn on the headset and start SteamVR.
 
-## Test
+## Use
 
 1. Turn on the base stations and your controllers or trackers.
 2. With SteamVR running, open `status.bat`. It has a list like this, and each line turns to `[ok]` when it works:
@@ -49,17 +48,17 @@ files, and sends nothing to the headset. To listen, it hooks into Sony's driver 
 4. Put the headset on and look around slowly, at every base station, for two or three minutes. When it works, your controllers
    jump to where your hands are. With only two base stations it can take longer, and moving your hands helps to tell them apart.
 5. If **Headset's cameras report lights** stays at `[..]`, turn on the Sense controllers, wait a minute, and look again. Please tell
-   us if that changed anything. The first tester had them on, so we don't know yet if it works without.
+   us if that changed anything. It has only been used with them on, so we don't know yet if it works without.
 6. If it aligned: play a bit, and see if your hands stay in the right place.
 
-Play for five to ten minutes at most before you collect the logs, so that the file stays small.
-
 ## Send us the logs
+
+If something doesn't work, the logs help us find out why. A session of five to ten minutes is enough, and keeps the file small.
 
 1. **Close SteamVR.** The logs aren't complete before that.
 2. Double-click `collect-logs.bat`. It puts a file like `psvr2-lhsync-logs-20270101-201500.zip` on your desktop. It doesn't send
    anything by itself.
-3. Send that zip **privately** to whoever asked you to test, for example in a Discord message. If it is too big for that, use a
+3. Send that zip **privately** to BellTower, for example in a Discord message. If it is too big for that, use a
    file sharing link. Please don't attach it to a GitHub issue, as anyone can read those.
 4. Add a few lines:
 
@@ -103,10 +102,9 @@ base stations stay, as they are needed. You can open the zip and look before you
 
 ## Known limits
 
-- The current build was only tested with stand-ins for SteamVR and the headset, and with one tester's recordings.
+- It has been used on one real setup so far. The rest was tested with stand-ins for SteamVR and the headset.
 - 2.0 base stations have only been tried in simulation, on Linux too.
-- Nothing here helps with Sense controllers. They keep working as Sony's driver has them. Up to
-  `windows-test-4` their buttons stopped working, which `windows-test-5` should fix.
+- Nothing here helps with Sense controllers. They keep working as Sony's driver has them.
 - Every session is recorded for now, 150 MB at most, and the three newest are kept.
   To turn that off, set `"record": false` in
   `%LOCALAPPDATA%\Programs\psvr2-lhsync\psvr2_lhsync\resources\settings\default.vrsettings`.

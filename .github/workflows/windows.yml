@@ -4,7 +4,7 @@ name: Windows
 on:
   push:
     branches: [main, windows]
-    tags: ['windows-*']
+    tags: ['windows-*', 'v*']
   pull_request:
 permissions:
   contents: read
@@ -68,12 +68,13 @@ jobs:
           name: psvr2-lhsync-windows
           path: build-win/package
   release:
-    if: startsWith(github.ref, 'refs/tags/windows-')
+    if: startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: psvr2-lhsync-windows
@@ -82,6 +83,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           zip -qr psvr2-lhsync-windows.zip psvr2-lhsync-windows
+          if [[ "$GITHUB_REF_NAME" == v* ]]; then
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --latest --title "psvr2-lhsync $GITHUB_REF_NAME" \
+              --notes-file doc/release_notes.md psvr2-lhsync-windows.zip
+            exit
+          fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "Windows test build ($GITHUB_REF_NAME)" \
-            --notes "For testers. It has aligned for one tester so far. Start with the guide: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/doc/windows.md" \
+            --notes "For testers. Start with the guide: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/doc/windows.md" \
             psvr2-lhsync-windows.zip

@@ -6,7 +6,8 @@ says which station is which. No tracker on your head, no manual calibration, and
 **Want to play? Get [psvr2-ohls](https://github.com/Block-Flock/psvr2-ohls).** That is the whole driver for Linux, with this,
 OpenHouse and SlimeVR support built in, and one link to paste into Envision.
 
-**On Windows with SteamVR? [There is a test build](doc/windows.md)**, and it needs testers. It sits next to Sony's driver.
+**On Windows with SteamVR? [Download the add-on](https://github.com/Block-Flock/psvr2-lhsync/releases/latest)** and follow the
+[guide](doc/windows.md). It sits next to Sony's driver.
 
 The rest of this repo is only the part that works out the alignment, for people who want to read it, test it or use it in another driver. That
 part doesn't talk to USB, to a headset or to a lighthouse driver by itself.
