@@ -556,11 +556,14 @@ private:
 		if (d.kind == STATION) {
 			// The mode of a 2.0 station is its channel, one of the first kind has a letter or openhouse's slot.
 			const std::string label = property(container, vr::Prop_ModeLabel_String);
-			const bool first_kind = property(container, vr::Prop_ModelNumber_String).rfind("HTC", 0) == 0;
+			const bool letter = label.size() == 1 && isalpha((unsigned char)label[0]);
+			// Openhouse calls any station a 2.0 one until it has heard it for a while.
+			const bool first_kind =
+			    letter || property(container, vr::Prop_ModelNumber_String).rfind("HTC", 0) == 0;
 			const int channel = first_kind ? 0 : atoi(label.c_str());
 			std::lock_guard<std::mutex> lock(d.mutex);
 			d.channel = channel >= 1 && channel <= 16 ? (uint32_t)channel : 0;
-			d.letter = first_kind && label.size() == 1 ? label[0] : 0;
+			d.letter = letter ? label[0] : 0;
 			return;
 		}
 		const std::string system = property(container, vr::Prop_TrackingSystemName_String);
