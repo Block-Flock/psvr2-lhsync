@@ -459,7 +459,9 @@ main(int argc, char **argv)
 			const uint32_t us = (uint32_t)(vts_ns / 1000);
 			send(0x88, packets::status(us, 16));
 			own = {ToM3(q), p};
-			send(0x83, packets::slam(us, q, p));
+			// What the headset itself says turns slowly, which Sony's driver makes up for.
+			const Pose turned = Pose{Ry(3 * now / 60 / kDeg), {0.001 * now, 0, 0}} * own;
+			send(0x83, packets::slam(us, ToQuat(turned.R), turned.p));
 
 			report(0, WORLD * own * HEAD);
 			for (int i = 0; i < 2; i++) {

@@ -150,13 +150,12 @@ Headset::on_slam(const uint8_t *data, size_t size)
 		const M3 R = ToM3(Quat{std::sqrt(0.5), 0, 0, std::sqrt(0.5)}) * ToM3(raw);
 		const V3 at = V3{p[2], p[1], -p[0]} + R * V3{0.000247, -0.000273, 0.104826};
 		const Quat o = ToQuat(R);
-		const xrt_pose pose = {{(float)o.x, (float)o.y, (float)o.z, (float)o.w},
-		                       {(float)at.x, (float)at.y, (float)at.z}};
+		xrt_pose pose = {{(float)o.x, (float)o.y, (float)o.z, (float)o.w},
+		                 {(float)at.x, (float)at.y, (float)at.z}};
 		const int64_t ns = unwrap(get<uint32_t>(data + 8));
-		psvr2_lighthouse_sync_push_head_pose(ls, &pose, ns);
 		now.poses++;
-		if (on_head) {
-			on_head((double)(ns + host_minus_vts_ns) * 1e-9, pose);
+		if (!on_head || on_head((double)(ns + host_minus_vts_ns) * 1e-9, pose)) {
+			psvr2_lighthouse_sync_push_head_pose(ls, &pose, ns);
 		}
 	}
 }

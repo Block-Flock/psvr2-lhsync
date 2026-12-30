@@ -3,10 +3,9 @@
 Lines your base stations, Index controllers and trackers up with a PS VR2 in SteamVR, using only the headset's cameras. No
 tracker on the headset, no Space Calibrator.
 
-**This is a test build.** A tester has run the first two with a real PS VR2. They read everything they need from the headset, but
-didn't align properly: the first got the length of the base stations' flashes wrong, and the second took 1.0 stations for 2.0 ones
-with OpenHouse. Both are fixed in `windows-test-3`, which aligns when it is fed that tester's recordings. **Nobody has seen it
-align in a real headset on Windows yet**, so your logs help a lot.
+**This is a test build.** With `windows-test-3` it aligned for the first tester with a real PS VR2, and held for a session of 28
+minutes, but drifted by some centimetres. `windows-test-4` follows the headset's own drift better. It has only been tried on that
+tester's recordings so far, so your logs help a lot.
 
 It adds a small driver to SteamVR that listens to what Sony's driver gets from the headset. It doesn't change any of Sony's
 files, and sends nothing to the headset. To listen, it hooks into Sony's driver in memory while SteamVR runs.

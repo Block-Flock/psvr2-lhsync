@@ -32,8 +32,9 @@ public:
 	static constexpr uint8_t SLAM = 0x83, CAMERA = 0x87, STATUS = 0x88, LED_DETECTOR = 0x89, CALIBRATION = 0x8b;
 
 	using Log = std::function<void(const std::string &)>;
-	//! Gets every head pose with the host's time of it.
-	using OnHead = std::function<void(double host_s, const xrt_pose &pose)>;
+	//! Gets every head pose with the host's time of it. Can move it into another space for the sync, or keep it from it
+	//! by returning false.
+	using OnHead = std::function<bool(double host_s, xrt_pose &pose)>;
 
 	//! @p calibration_file keeps the last calibration, for when a start comes too late to see it.
 	Headset(std::string calibration_file, Log log, OnHead on_head);

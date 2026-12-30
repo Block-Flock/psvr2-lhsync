@@ -36,6 +36,11 @@ class Space
 public:
 	bool valid = false;
 	Rigid W, C;            //!< Best known, moved gently.
+	/*!
+	 * W as it is right now. The space the headset tracks itself in turns slowly, some degrees in half an hour, and
+	 * Sony's driver makes up for it all the time. W is the mean of many seconds and lags behind that.
+	 */
+	Rigid now;
 	double error_m = 0;    //!< Median of what's left.
 	double error_deg = 0;
 	int jumps = 0;
@@ -89,7 +94,27 @@ private:
 	std::deque<Timed> own, waiting;
 	std::deque<Pair> pairs;
 	std::vector<Pair> odd; //!< In a row, that don't fit.
-	double last_t = -1e18, next_solve = -1e18;
+	double last_t = -1e18, next_solve = -1e18, last_now = -1e18;
+
+	static constexpr double FOLLOW_S = 1.0;
+
+	void
+	follow(const Pair &p, double t)
+	{
+		const double dt = t - last_now;
+		last_now = t;
+		if (dt <= 0) {
+			return;
+		}
+		Rigid w;
+		w.R = p.reported.R * T(p.own.R * C.R);
+		w.p = p.reported.p - w.R * (p.own.R * C.p + p.own.p);
+		// About the head, where it was measured.
+		const double part = 1 - std::exp(-std::min(dt, 0.2) / FOLLOW_S);
+		const V3 head = p.own.p, was = now.R * head + now.p, to = w.R * head + w.p;
+		now.R = ToM3(Slerp(ToQuat(now.R), ToQuat(w.R), part));
+		now.p = was + (to - was) * part - now.R * head;
+	}
 
 	static M3
 	mean(const std::vector<M3> &all)
@@ -162,10 +187,12 @@ private:
 				// How the head sits in the headset didn't change, so one pair is enough to go on.
 				W.R = p.reported.R * T(p.own.R * C.R);
 				W.p = p.reported.p - W.R * (p.own.R * C.p + p.own.p);
+				now = W;
 				last_t = t;
 				return;
 			}
 			odd.clear();
+			follow(p, t);
 		}
 		if (t - last_t < 0.1 && t > last_t) {
 			return;
@@ -261,7 +288,7 @@ private:
 			return; // Doesn't hold together, the last good one is better.
 		}
 		if (!valid) {
-			W = w;
+			W = now = w;
 			C = c;
 			valid = true;
 			return;

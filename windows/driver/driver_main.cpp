@@ -348,11 +348,29 @@ public:
 		log_line("---- psvr2-lhsync " LHSYNC_VERSION " loaded");
 
 		headset = std::make_unique<lhwin::Headset>(
-		    narrow(dir) + "\\state\\calibration.bin", log_line, [](double t, const xrt_pose &pose) {
+		    narrow(dir) + "\\state\\calibration.bin", log_line, [](double t, xrt_pose &pose) {
 			    std::lock_guard<std::mutex> lock(work_mutex);
 			    const auto &o = pose.orientation;
 			    const auto &p = pose.position;
-			    space.push_own(t, Quat{o.w, o.x, o.y, o.z}, V3{p.x, p.y, p.z});
+			    const Rigid own = {ToM3(Quat{o.w, o.x, o.y, o.z}), {p.x, p.y, p.z}};
+			    space.push_own(t, Quat{o.w, o.x, o.y, o.z}, own.p);
+			    if (!space.valid) {
+				    return false;
+			    }
+			    // The headset's own space turns by degrees in half an hour, SteamVR's doesn't.
+			    const Rigid at = space.now * own;
+			    const Quat q = ToQuat(at.R);
+			    pose = {{(float)q.x, (float)q.y, (float)q.z, (float)q.w},
+			            {(float)at.p.x, (float)at.p.y, (float)at.p.z}};
+			    static double next = 0;
+			    if (space_file != nullptr && (t >= next || t < next - 1)) {
+				    next = t + 0.5;
+				    const Quat w = ToQuat(space.now.R);
+				    const V3 v = space.now.p;
+				    fprintf(space_file, "W %.6f %.6f %.6f %.6f %.6f %.5f %.5f %.5f\n", t, w.w, w.x, w.y, w.z, v.x,
+				            v.y, v.z);
+			    }
+			    return true;
 		    });
 		start_sync(true);
 		start_tap();
@@ -491,6 +509,7 @@ private:
 		psvr2_lighthouse_sync_params params = {};
 		params.log_level = U_LOGGING_INFO;
 		params.state_dir = state.c_str();
+		params.steady_space = true;
 		if (record) {
 			remove_old_recordings();
 			params.record_dir = recordings.c_str();
@@ -611,7 +630,7 @@ private:
 		while (running) {
 			const double now = lhos::monotonic_s();
 
-			// Where lighthouse devices are to be shown: first into the headset's own space, then into SteamVR's.
+			// Where lighthouse devices are to be shown. The sync gets its head poses in SteamVR's space.
 			xrt_pose found;
 			const bool aligned = psvr2_lighthouse_sync_get_alignment(sync_ls, &found);
 			lhwin::Space s;
@@ -628,8 +647,7 @@ private:
 			Rigid x;
 			if (aligned && s.valid) {
 				const auto &o = found.orientation;
-				x = s.W * Rigid{ToM3(Quat{o.w, o.x, o.y, o.z}),
-				                {found.position.x, found.position.y, found.position.z}};
+				x = {ToM3(Quat{o.w, o.x, o.y, o.z}), {found.position.x, found.position.y, found.position.z}};
 				const Quat q = ToQuat(x.R);
 				std::lock_guard<std::mutex> lock(shown_mutex);
 				shown_q = {q.w, q.x, q.y, q.z};

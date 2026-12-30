@@ -96,6 +96,29 @@ TEST_CASE("SteamVR's space is found from the head's poses")
 	CHECK(f.space.jumps == 1);
 }
 
+TEST_CASE("SteamVR's space is followed while the headset's own turns")
+{
+	const Rigid C = {turn(0.4, -1.4, 0.5), {0.01, 0.02, -0.09}};
+	const Rigid W = {turn(123, 0, 0), {1.2, -0.4, 0.8}};
+	Feed f;
+	f.run(60, W, C);
+	double worst_now = 0, worst_mean = 0;
+	for (int i = 0; i < 600; i++) { // Three degrees a minute.
+		const Rigid w = W * Rigid{turn(-i * 0.005, 0, 0), {}};
+		f.run(0.1, w, C);
+		Space s = f.space;
+		if (i > 300) {
+			worst_mean = std::max(worst_mean, off(s, w, head(f.t)));
+			s.W = s.now;
+			worst_now = std::max(worst_now, off(s, w, head(f.t)));
+		}
+	}
+	CAPTURE(worst_now, worst_mean);
+	CHECK(f.space.jumps == 0);
+	CHECK(worst_now < 0.012);
+	CHECK(worst_now < worst_mean / 1.5);
+}
+
 TEST_CASE("SteamVR's space is not guessed from nonsense")
 {
 	Feed f;
@@ -123,7 +146,7 @@ TEST_CASE("The headset's packets are understood")
 	double worst_m = 0, worst_deg = 0, worst_s = 0;
 	double t = 0;
 	constexpr double HOST_AHEAD = 5000;
-	Headset h(kept, [](const std::string &) {}, [&](double host, const xrt_pose &p) {
+	Headset h(kept, [](const std::string &) {}, [&](double host, xrt_pose &p) {
 		const Rigid real = head(t);
 		const auto &o = p.orientation;
 		worst_deg = std::max(worst_deg, RotDeg(ToM3(Quat{o.w, o.x, o.y, o.z}) * T(real.R)));
@@ -132,6 +155,7 @@ TEST_CASE("The headset's packets are understood")
 		CHECK(host > last_host);
 		last_host = host;
 		heads++;
+		return true;
 	});
 	h.set_sync(ls);
 

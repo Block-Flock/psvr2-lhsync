@@ -83,5 +83,5 @@ jobs:
         run: |
           zip -qr psvr2-lhsync-windows.zip psvr2-lhsync-windows
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "Windows test build ($GITHUB_REF_NAME)" \
-            --notes "For testers. Not seen aligning in a real headset on Windows yet. Start with the guide: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/doc/windows.md" \
+            --notes "For testers. It has aligned for one tester so far. Start with the guide: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/doc/windows.md" \
             psvr2-lhsync-windows.zip
