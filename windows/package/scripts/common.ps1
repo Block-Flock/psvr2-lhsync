@@ -51,3 +51,26 @@ function Show-OtherTools {
         }
     }
 }
+
+# Turns activateMultipleDrivers on in a steamvr.vrsettings, and leaves the rest as it is. Returns whether it is on.
+function Enable-MultipleDrivers($file) {
+    if (-not (Test-Path -LiteralPath $file)) { return $false }
+    $text = [IO.File]::ReadAllText($file)
+    $settings = $text | ConvertFrom-Json
+    if ($settings.steamvr.activateMultipleDrivers -eq $true) { return $true }
+    $key = '"activateMultipleDrivers"\s*:\s*(false|0)'
+    $section = '"steamvr"\s*:\s*\{'
+    if ($text -match $key) {
+        $new = ([regex]$key).Replace($text, '"activateMultipleDrivers" : true', 1)
+    } elseif ($text -match $section) {
+        $comma = if (@($settings.steamvr.PSObject.Properties).Count -gt 0) { ',' } else { '' }
+        $new = ([regex]$section).Replace($text, "`$0`r`n      `"activateMultipleDrivers`" : true$comma", 1)
+    } else {
+        $comma = if (@($settings.PSObject.Properties).Count -gt 0) { ',' } else { '' }
+        $new = ([regex]'\{').Replace($text, "{`r`n   `"steamvr`" : {`r`n      `"activateMultipleDrivers`" : true`r`n   }$comma", 1)
+    }
+    if (($new | ConvertFrom-Json).steamvr.activateMultipleDrivers -ne $true) { return $false }
+    Copy-Item -Force -LiteralPath $file -Destination "$file.before-psvr2-lhsync"
+    [IO.File]::WriteAllText($file, $new) # UTF-8 without a mark, as SteamVR has it.
+    return $true
+}

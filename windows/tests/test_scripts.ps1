@@ -34,8 +34,25 @@ try {
         ConvertTo-Json | Set-Content -Encoding UTF8 "$root\Local\openvr\openvrpaths.vrpath"
     "opened C:\Users\Some Body\x for $env:USERNAME, LHR-12345678, LHB-1234ABCD, 76561190000000000" |
         Set-Content "$root\logs\vrserver.txt"
-    '{"steamvr": {"activateMultipleDrivers": true}, "driver_psvr2_lhsync": {"blocked_by_safe_mode": true}}' |
+    '{"steamvr": {"activateMultipleDrivers": false}, "driver_psvr2_lhsync": {"blocked_by_safe_mode": true}}' |
         Set-Content "$root\config\steamvr.vrsettings"
+
+    # The setting, in all the ways the file may look.
+    . "$Package\scripts\common.ps1"
+    $texts = '{}', '{"steamvr": {}}', '{ "a": {"b": 1} }', '{"steamvr" : { "x" : 1, "activateMultipleDrivers" : false }, "k": 2}',
+        "{`r`n   `"steamvr`" : {`r`n      `"installID`" : `"1`"`r`n   },`r`n   `"other`" : { `"y`" : 5 }`r`n}"
+    foreach ($text in $texts) {
+        [IO.File]::WriteAllText("$root\s.vrsettings", $text)
+        $on = Enable-MultipleDrivers "$root\s.vrsettings"
+        $before = $text | ConvertFrom-Json
+        $after = [IO.File]::ReadAllText("$root\s.vrsettings") | ConvertFrom-Json
+        $kept = "$($after.a.b) $($after.k) $($after.steamvr.x) $($after.steamvr.installID) $($after.other.y)" -eq
+            "$($before.a.b) $($before.k) $($before.steamvr.x) $($before.steamvr.installID) $($before.other.y)"
+        Check ($on -and $after.steamvr.activateMultipleDrivers -eq $true -and $kept) "more than one driver: $text"
+    }
+    [IO.File]::WriteAllText("$root\s.vrsettings", 'not json')
+    $on = try { Enable-MultipleDrivers "$root\s.vrsettings" } catch { $false }
+    Check (-not $on -and [IO.File]::ReadAllText("$root\s.vrsettings") -eq 'not json') 'a broken file is left alone'
 
     Run install
     $dir = "$root\Local\Programs\psvr2-lhsync\psvr2_lhsync"

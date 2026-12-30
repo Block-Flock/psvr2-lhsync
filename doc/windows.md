@@ -26,8 +26,8 @@ files, and sends nothing to the headset. To listen, it hooks into Sony's driver 
 2. Download `psvr2-lhsync-windows.zip` from the [releases](https://github.com/Block-Flock/psvr2-lhsync/releases) and unpack all
    of it.
 3. Double-click `install.bat`. The files aren't signed, so Windows may ask if you trust them. If you'd rather not, stop here.
-4. Turn on the headset, start SteamVR, close it, and start it again. The first start turns on a SteamVR setting that lets
-   more than one driver run.
+   It also turns on SteamVR's setting `activateMultipleDrivers`, which lets more than one driver run.
+4. Turn on the headset and start SteamVR.
 
 ## Test
 
@@ -93,7 +93,8 @@ base stations stay, as they are needed. You can open the zip and look before you
 
 - **The add-on doesn't start, or SteamVR says a driver was blocked.** After a crash SteamVR turns add-ons off. Collect the logs
   first, then turn `psvr2_lhsync` back on under Manage Add-ons.
-- **Your controllers don't show up at all.** Close SteamVR and start it once more, see step 4 of the installation.
+- **`status.bat` says "Nothing yet", or your controllers don't show up at all.** Close SteamVR, run `install.bat` again and look at
+  what it says, then start SteamVR once more.
 - **It aligned, but wrong.** Look around at all base stations for another minute. Then collect the logs either way.
 - **You want everything back as it was.** Close SteamVR and double-click `uninstall.bat`. One SteamVR setting stays on,
   `activateMultipleDrivers`, which Space Calibrator uses as well. The logs stay in `%LOCALAPPDATA%\psvr2-lhsync` until you delete

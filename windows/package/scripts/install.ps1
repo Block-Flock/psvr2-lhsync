@@ -15,11 +15,20 @@ Copy-Item -Recurse -LiteralPath $from -Destination $InstallDir
 & (Join-Path $steamvr 'bin\win64\vrpathreg.exe') adddriver $InstallDir
 if ($LASTEXITCODE -ne 0) { Stop-With "SteamVR's vrpathreg didn't accept the driver (code $LASTEXITCODE)." }
 
+# SteamVR only loads the headset's driver otherwise.
+$multiple = $false
+foreach ($config in @((Get-VrPaths).config) | Where-Object { $_ }) {
+    $file = Join-Path $config 'steamvr.vrsettings'
+    try { if (Enable-MultipleDrivers $file) { $multiple = $true } } catch { Write-Host "$file`: $($_.Exception.Message)" }
+}
+
 Write-Host ''
 Write-Host 'Installed.' -ForegroundColor Green
+if (-not $multiple) {
+    Write-Host 'NOTE: could not change a SteamVR setting. Start SteamVR once, close it, and run install.bat again.' -ForegroundColor Yellow
+}
 if (-not (Get-DriverDirs | Where-Object { $_ -match 'playstation|PSVR|SteamVR_Plug-In' })) {
     Write-Host "NOTE: Sony's PS VR2 driver was not found. Install the PlayStation VR2 App from Steam." -ForegroundColor Yellow
 }
 Show-OtherTools
-Write-Host 'Now start SteamVR, close it again, and start it once more. The first start changes a SteamVR setting.'
-Write-Host 'Then open status.bat to see how it goes.'
+Write-Host 'Now start SteamVR, and open status.bat to see how it goes.'
