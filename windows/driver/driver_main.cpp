@@ -772,7 +772,7 @@ private:
 		return v;
 	}
 
-	//! What the status window shows. It looks for these words, see scripts/status.ps1.
+	//! What the status window shows. It looks for these words, see scripts/app.ps1.
 	std::string
 	describe(const lhwin::Headset::Status &h, const lhwin::Space &s, bool aligned, double now) const
 	{

@@ -23,25 +23,28 @@ files, and sends nothing to the headset. To listen, it hooks into Sony's driver 
 
 1. Turn off Space Calibrator, SpaceSync and anything else that moves devices: SteamVR > Settings > Startup / Shutdown >
    Manage Add-ons. Then close SteamVR.
-2. Download `psvr2-lhsync-windows.zip` from the [latest release](https://github.com/Block-Flock/psvr2-lhsync/releases/latest) and unpack all
-   of it.
-3. Double-click `install.bat`. The files aren't signed, so Windows may ask if you trust them. If you'd rather not, stop here.
-   It also turns on SteamVR's setting `activateMultipleDrivers`, which lets more than one driver run.
+2. Download `psvr2-lhsync-windows.zip` from the [latest release](https://github.com/Block-Flock/psvr2-lhsync/releases/latest),
+   right-click it and choose **Extract All**.
+3. Double-click **PSVR2 LHsync** in the new folder, and press **Install** in the window. The files aren't signed, so Windows may
+   ask if you trust them. If you'd rather not, stop here. It also turns on SteamVR's setting `activateMultipleDrivers`, which lets
+   more than one driver run.
 4. Turn on the headset and start SteamVR.
+
+From then on **PSVR2 LHsync** is in your Start menu, and you can delete the folder. To update, do the same with the new download.
+The button says **Update** then.
 
 ## Use
 
 1. Turn on the base stations and your controllers or trackers.
-2. With SteamVR running, open `status.bat`. A small window shows what works already, and turns green once everything is lined
-   up. You can leave it open and look at it from VR with SteamVR's desktop view.
-
+2. Open **PSVR2 LHsync** from the Start menu. The window shows what works already, and turns green once everything is lined up.
+   You can leave it open and look at it from VR with SteamVR's desktop view.
 3. If **Camera calibration known** doesn't get its check mark, turn the headset off and on once while SteamVR keeps running.
 4. Put the headset on and look around slowly, at every base station, for two or three minutes. When it works, your controllers
    jump to where your hands are. With only two base stations it can take longer, and moving your hands helps to tell them apart.
 5. If **Headset's cameras report lights** doesn't get its check mark, turn on the Sense controllers, wait a minute, and look again. Please tell
    us if that changed anything. It has only been used with them on, so we don't know yet if it works without.
 6. If it aligned: play a bit, and see if your hands stay in the right place.
-7. If your hands are off and stay off, or it doesn't line up for minutes, press **Realign** in the status window. It forgets what
+7. If your hands are off and stay off, or it doesn't line up for minutes, press **Realign** in the window. It forgets what
    it knew about your headset and room, and finds it again. Your hands stay where they are until then.
 
 ## Send us the logs
@@ -49,15 +52,15 @@ files, and sends nothing to the headset. To listen, it hooks into Sony's driver 
 If something doesn't work, the logs help us find out why. A session of five to ten minutes is enough, and keeps the file small.
 
 1. **Close SteamVR.** The logs aren't complete before that.
-2. Double-click `collect-logs.bat`. It puts a file like `psvr2-lhsync-logs-20270101-201500.zip` on your desktop. It doesn't send
-   anything by itself.
+2. Open **PSVR2 LHsync** and press **Save logs**. It puts a file like `psvr2-lhsync-logs-20270101-201500.zip` on your desktop. It
+   doesn't send anything by itself.
 3. Send that zip **privately** to BellTower, for example in a Discord message. If it is too big for that, use a
    file sharing link. Please don't attach it to a GitHub issue, as anyone can read those.
 4. Add a few lines:
 
    ```
    Did it align, and after how long:
-   Which lines in the status window had no check mark:
+   Which lines in the window had no check mark:
    Were your hands in the right place (about how far off):
    Base stations: how many, 1.0 or 2.0:
    Controllers / trackers:
@@ -86,10 +89,10 @@ base stations stay, as they are needed. You can open the zip and look before you
 
 - **The add-on doesn't start, or SteamVR says a driver was blocked.** After a crash SteamVR turns add-ons off. Collect the logs
   first, then turn `psvr2_lhsync` back on under Manage Add-ons.
-- **The status window says "Nothing yet", or your controllers don't show up at all.** Close SteamVR, run `install.bat` again and look at
-  what it says, then start SteamVR once more.
+- **The window stays at "Ready for SteamVR", or your controllers don't show up at all.** Close SteamVR,
+  open the downloaded folder again and install once more, then start SteamVR.
 - **It aligned, but wrong.** Look around at all base stations for another minute, then try **Realign**. After that, collect the logs either way.
-- **You want everything back as it was.** Close SteamVR and double-click `uninstall.bat`. One SteamVR setting stays on,
+- **You want everything back as it was.** Close SteamVR, open **PSVR2 LHsync** and press **Uninstall**. One SteamVR setting stays on,
   `activateMultipleDrivers`, which Space Calibrator uses as well. The logs stay in `%LOCALAPPDATA%\psvr2-lhsync` until you delete
   that folder.
 

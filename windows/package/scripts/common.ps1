@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: BSL-1.0
 $ErrorActionPreference = 'Stop'
 $DataDir = Join-Path $env:LOCALAPPDATA 'psvr2-lhsync'
-$InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\psvr2-lhsync\psvr2_lhsync'
+$AppDir = Join-Path $env:LOCALAPPDATA 'Programs\psvr2-lhsync'
+$InstallDir = Join-Path $AppDir 'psvr2_lhsync'
+$Shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'PSVR2 LHsync.lnk'
 
 function Stop-With($text) {
     Write-Host ''
@@ -46,8 +48,7 @@ function Get-DriverDirs {
 function Show-OtherTools {
     foreach ($dir in Get-DriverDirs) {
         if ((Split-Path -Leaf $dir) -match 'spacecal|spacesync|questlhsync') {
-            Write-Host "NOTE: found $(Split-Path -Leaf $dir). It moves the same devices, so turn it off for the test:" -ForegroundColor Yellow
-            Write-Host '      SteamVR > Settings > Startup / Shutdown > Manage Add-ons' -ForegroundColor Yellow
+            Write-Host "NOTE: found $(Split-Path -Leaf $dir). It moves the same devices, so turn it off: SteamVR > Settings > Startup / Shutdown > Manage Add-ons" -ForegroundColor Yellow
         }
     }
 }

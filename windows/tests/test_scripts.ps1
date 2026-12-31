@@ -12,7 +12,7 @@ $failed = 0
 function Check($ok, $what) {
     if ($ok) { Write-Host "ok: $what" } else { Write-Host "FAILED: $what"; $script:failed++ }
 }
-# The way the .bat files do it.
+# The way the window does it.
 function Run($script, [string[]]$more) {
     $output = & powershell -NoProfile -ExecutionPolicy Bypass -File "$Package\scripts\$script.ps1" @more 2>&1 | Out-String
     Write-Host $output
@@ -91,27 +91,60 @@ try {
     Check ($system -match 'SteamVR: 2.9.9' -and $system -match 'driver_lighthouse.dll' -and
         $system -match 'activateMultipleDrivers: True' -and $system -match 'blocked_by_safe_mode: True') 'system.txt is complete'
 
-    # The status window, and pictures of it to look at.
+    # The window, and pictures of it to look at.
     $pictures = Join-Path $here 'pictures'
     New-Item -ItemType Directory -Force $pictures | Out-Null
-    function Status-Is($name, $status, $want, [string[]]$more) {
+    function Window-Is($name, $status, $want, [string[]]$more) {
         if ($null -ne $status) { [IO.File]::WriteAllText("$data\status.txt", ($status -join "`r`n") + "`r`n") }
-        Run status (@('-Picture', "$pictures\$name.png") + $more)
-        Check ($code -eq 0 -and $text -match $want -and (Test-Path "$pictures\$name.png")) "status window: $name"
+        Run app (@('-Picture', "$pictures\$name.png") + $more)
+        Check ($code -eq 0 -and $text -match "(?m)^title: $want" -and (Test-Path "$pictures\$name.png")) "window: $name"
     }
     $lines = 'psvr2-lhsync v9.9.9 123456789', '', '[ok]   Sony''s driver found: driver_playstation_vr2.dll through WinUSB',
         '[ok]   Headset sends its motion', '[ok]   Headset tracks itself', '[ok]   Headset''s cameras report lights',
         '[ok]   Camera calibration known', '[ok]   SteamVR''s space understood (move your head about, slowly)',
         '[ok]   Base stations: 2 (2 or more needed)', '[ok]   Lighthouse controllers and trackers: 2'
+    $open = '[..]   Aligned (look around the room, at every base station)'
     Remove-Item -Force "$data\status.txt", "$data\realign" -ErrorAction SilentlyContinue
-    Status-Is 'nothing' $null 'SteamVR is not running \| Nothing yet'
-    Status-Is 'starting' ($lines[0..3] + ($lines[4..9] -replace 'ok', '..') + '[..]   Aligned (look around the room, at every base station)') 'Getting ready'
-    Status-Is 'searching' ($lines + '[..]   Aligned (look around the room, at every base station)') 'Lining up\.\.\.'
-    Status-Is 'restart' (@($lines[0], '', '[!!]   Close SteamVR and start it again once, a setting was changed') + $lines[2..9]) 'Restart SteamVR once'
-    Status-Is 'stopped' (@('SteamVR is not running. This is how it was before it stopped:', '') + $lines + '[ok]   ALIGNED') 'SteamVR is not running \| Start SteamVR' @('-Press')
+    Window-Is 'ready' $null 'Ready for SteamVR'
+    Window-Is 'starting' ($lines[0..3] + ($lines[4..9] -replace '\[ok\]', '[..]') + $open) 'Getting ready'
+    Window-Is 'searching' ($lines + $open) 'Lining up\.\.\.'
+    Window-Is 'restart' (@($lines[0], '', '[!!]   Close SteamVR and start it again once, a setting was changed') + $lines[2..9]) 'Restart SteamVR once'
+    Window-Is 'stopped' (@('SteamVR is not running. This is how it was before it stopped:', '') + $lines + '[ok]   ALIGNED') 'Ready for SteamVR' @('-Press', 'main')
     Check (-not (Test-Path "$data\realign")) 'no realigning without SteamVR'
-    Status-Is 'aligned' ($lines + '[ok]   ALIGNED') '^\s*Lined up \|' @('-Press')
+    Window-Is 'aligned' ($lines + '[ok]   ALIGNED') 'Lined up' @('-Press', 'main')
     Check (Test-Path "$data\realign") 'the button asks to line up again'
+
+    # Logs with the button.
+    Remove-Item "$root\out\*.zip"
+    Window-Is 'logs' $null 'Logs saved' @('-Press', 'logs', '-LogsTo', "$root\out")
+    Check (@(Get-ChildItem "$root\out\*.zip").Count -eq 1) 'the button saves logs'
+
+    # An update: another DLL in the package than the installed one.
+    Add-Content -LiteralPath "$dir\bin\win64\driver_psvr2_lhsync.dll" 'older'
+    Window-Is 'update' $null 'There is an update'
+    Window-Is 'updated' $null 'Installed' @('-Press', 'main')
+    $same = (Get-FileHash "$dir\bin\win64\driver_psvr2_lhsync.dll").Hash -eq (Get-FileHash "$Package\psvr2_lhsync\bin\win64\driver_psvr2_lhsync.dll").Hash
+    Check $same 'the button updates'
+
+    # The one in the Start menu runs from where it was installed.
+    $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'PSVR2 LHsync.lnk'))
+    Check ($link.Arguments -match [regex]::Escape("$root\Local\Programs\psvr2-lhsync\scripts\app.ps1")) 'it is in the Start menu'
+    $output = & powershell -NoProfile -ExecutionPolicy Bypass -File "$root\Local\Programs\psvr2-lhsync\scripts\app.ps1" -Picture "$pictures\removed.png" -Press remove 2>&1 | Out-String
+    Write-Host $output
+    Check ($output -match '(?m)^title: Removed') 'window: uninstall'
+    Check (-not (Test-Path $dir) -and -not (Test-Path "$root\Local\Programs\psvr2-lhsync\scripts") -and (Test-Path $data)) 'the button uninstalls'
+    Check (-not (Test-Path $link.FullName)) 'also from the Start menu'
+    Check ((Get-Content "$root\vrpathreg-calls.txt" -Tail 1) -eq "removedriver|$dir") 'SteamVR was told that, too'
+
+    # And from nothing, as new people do.
+    Window-Is 'new' $null 'Not installed yet'
+    Window-Is 'installed' $null 'Installed' @('-Press', 'main')
+    Check (Test-Path "$dir\bin\win64\driver_psvr2_lhsync.dll") 'the button installs'
+
+    # What a double click runs.
+    Copy-Item "$Package\PSVR2 LHsync.bat" "$root\out\"
+    $output = 'x' | & cmd /c "`"$root\out\PSVR2 LHsync.bat`"" 2>&1 | Out-String
+    Check ($output -match 'Unpack the whole zip') 'a double click inside of the zip is explained'
 
     Run uninstall
     Check ($code -eq 0 -and -not (Test-Path $dir) -and (Test-Path $data)) 'uninstall'
