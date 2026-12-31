@@ -54,7 +54,8 @@ jobs:
             }
           }
           $script:bad = 0
-          Finish @((Start-One sony winusb @()), (Start-One toolkit libusb @('norecord')))
+          Finish @((Start-One sony winusb @()), (Start-One toolkit libusb @('norecord')),
+            (Start-One realign winusb @('realign')))
           # Afterwards, as every program sees the room.
           Finish @(Start-One openhouse winusb @('room'))
           exit $script:bad
@@ -62,7 +63,9 @@ jobs:
         if: always()
         with:
           name: test-output
-          path: out
+          path: |
+            out
+            pictures
       - uses: actions/upload-artifact@v4
         with:
           name: psvr2-lhsync-windows

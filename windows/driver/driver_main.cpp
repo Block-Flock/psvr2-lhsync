@@ -363,6 +363,7 @@ public:
 		                   (LPCWSTR)(void *)&log_line, &self);
 
 		dir = make_data_dir();
+		DeleteFileW((fs::path(dir) / L"realign").c_str()); // From before.
 		const fs::path logs = fs::path(dir) / L"psvr2-lhsync.log";
 		std::error_code ignored;
 		if (fs::file_size(logs, ignored) > (5u << 20) && !ignored) {
@@ -717,6 +718,11 @@ private:
 
 			if (now >= next_status) {
 				next_status = now + 1;
+				// The status window's button. Devices stay where they are until there is something new.
+				if (DeleteFileW((fs::path(dir) / L"realign").c_str())) {
+					log_line("asked to line up again");
+					psvr2_lighthouse_sync_start_over(sync_ls);
+				}
 				last_status = describe(h, s, aligned, now);
 				write_status(last_status);
 			}
@@ -766,7 +772,7 @@ private:
 		return v;
 	}
 
-	//! What status.bat shows.
+	//! What the status window shows. It looks for these words, see scripts/status.ps1.
 	std::string
 	describe(const lhwin::Headset::Status &h, const lhwin::Space &s, bool aligned, double now) const
 	{

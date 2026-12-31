@@ -1,6 +1,15 @@
-The first release. Use Index controllers, Vive trackers and other lighthouse devices with a PS VR2 in SteamVR on Windows, lined up by the headset's own cameras. No tracker on the headset, no Space Calibrator.
+**New since v1.0.0**
+- Fixed: once it had worked well for a while, it could refuse to line up in later sessions, for good.
+- `status.bat` now opens a proper window instead of a console.
+- That window has a **Realign** button, which forgets the alignment and finds it again.
 
-**Install:** close SteamVR, unpack `psvr2-lhsync-windows.zip`, run `install.bat`, start SteamVR and look around at your base stations. The [guide](https://github.com/Block-Flock/psvr2-lhsync/blob/main/doc/windows.md) has the details. If you had a test build, just install over it.
+If you have an older version, close SteamVR and just run `install.bat` of this one.
+
+---
+
+Use Index controllers, Vive trackers and other lighthouse devices with a PS VR2 in SteamVR on Windows, lined up by the headset's own cameras. No tracker on the headset, no Space Calibrator.
+
+**Install:** close SteamVR, unpack `psvr2-lhsync-windows.zip`, run `install.bat`, start SteamVR and look around at your base stations. The [guide](https://github.com/Block-Flock/psvr2-lhsync/blob/main/doc/windows.md) has the details.
 
 **On Linux?** Use [psvr2-ohls](https://github.com/Block-Flock/psvr2-ohls), which has this built in.
 

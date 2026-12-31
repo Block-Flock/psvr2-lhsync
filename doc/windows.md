@@ -32,24 +32,17 @@ files, and sends nothing to the headset. To listen, it hooks into Sony's driver 
 ## Use
 
 1. Turn on the base stations and your controllers or trackers.
-2. With SteamVR running, open `status.bat`. It has a list like this, and each line turns to `[ok]` when it works:
+2. With SteamVR running, open `status.bat`. A small window shows what works already, and turns green once everything is lined
+   up. You can leave it open and look at it from VR with SteamVR's desktop view.
 
-   ```
-   [ok]   Sony's driver found: ...
-   [ok]   Headset sends its motion
-   [ok]   Headset tracks itself
-   [..]   Headset's cameras report lights
-   [ok]   Camera calibration known
-   ...
-   [..]   Aligned (look around the room, at every base station)
-   ```
-
-3. If **Camera calibration known** stays at `[..]`, turn the headset off and on once while SteamVR keeps running.
+3. If **Camera calibration known** doesn't get its check mark, turn the headset off and on once while SteamVR keeps running.
 4. Put the headset on and look around slowly, at every base station, for two or three minutes. When it works, your controllers
    jump to where your hands are. With only two base stations it can take longer, and moving your hands helps to tell them apart.
-5. If **Headset's cameras report lights** stays at `[..]`, turn on the Sense controllers, wait a minute, and look again. Please tell
+5. If **Headset's cameras report lights** doesn't get its check mark, turn on the Sense controllers, wait a minute, and look again. Please tell
    us if that changed anything. It has only been used with them on, so we don't know yet if it works without.
 6. If it aligned: play a bit, and see if your hands stay in the right place.
+7. If your hands are off and stay off, or it doesn't line up for minutes, press **Realign** in the status window. It forgets what
+   it knew about your headset and room, and finds it again. Your hands stay where they are until then.
 
 ## Send us the logs
 
@@ -64,7 +57,7 @@ If something doesn't work, the logs help us find out why. A session of five to t
 
    ```
    Did it align, and after how long:
-   Which lines in status.bat were not [ok]:
+   Which lines in the status window had no check mark:
    Were your hands in the right place (about how far off):
    Base stations: how many, 1.0 or 2.0:
    Controllers / trackers:
@@ -93,9 +86,9 @@ base stations stay, as they are needed. You can open the zip and look before you
 
 - **The add-on doesn't start, or SteamVR says a driver was blocked.** After a crash SteamVR turns add-ons off. Collect the logs
   first, then turn `psvr2_lhsync` back on under Manage Add-ons.
-- **`status.bat` says "Nothing yet", or your controllers don't show up at all.** Close SteamVR, run `install.bat` again and look at
+- **The status window says "Nothing yet", or your controllers don't show up at all.** Close SteamVR, run `install.bat` again and look at
   what it says, then start SteamVR once more.
-- **It aligned, but wrong.** Look around at all base stations for another minute. Then collect the logs either way.
+- **It aligned, but wrong.** Look around at all base stations for another minute, then try **Realign**. After that, collect the logs either way.
 - **You want everything back as it was.** Close SteamVR and double-click `uninstall.bat`. One SteamVR setting stays on,
   `activateMultipleDrivers`, which Space Calibrator uses as well. The logs stay in `%LOCALAPPDATA%\psvr2-lhsync` until you delete
   that folder.

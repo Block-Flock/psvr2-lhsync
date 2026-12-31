@@ -5,7 +5,7 @@
  * @brief  Runs the add-on as SteamVR would, next to a stand-in for Sony's driver, with a recording of a simulated
  *         room played in real time. Checks that lighthouse devices end up where they really are.
  *
- * fake-steamvr <add-on dll> <winusb or libusb> <recording> [room] [norecord]
+ * fake-steamvr <add-on dll> <winusb or libusb> <recording> [room] [norecord] [realign]
  */
 #include "packets.hpp"
 
@@ -395,15 +395,16 @@ main(int argc, char **argv)
 {
 	setvbuf(stdout, nullptr, _IONBF, 0);
 	if (argc < 4) {
-		printf("fake-steamvr <add-on dll> <folder of the fakes> <recording> [room] [norecord]\n");
+		printf("fake-steamvr <add-on dll> <folder of the fakes> <recording> [room] [norecord] [realign]\n");
 		return 1;
 	}
 	const std::string fakes = argv[2];
 	const bool libusb = fakes.find("libusb") != std::string::npos;
-	bool with_room = false, no_record = false;
+	bool with_room = false, no_record = false, realign = false;
 	for (int i = 4; i < argc; i++) {
 		with_room |= strcmp(argv[i], "room") == 0;
 		no_record |= strcmp(argv[i], "norecord") == 0;
+		realign |= strcmp(argv[i], "realign") == 0;
 	}
 
 	// The add-on first here, then Sony's. SteamVR does it in either order.
@@ -474,6 +475,8 @@ main(int argc, char **argv)
 	Pose own;
 	double first = -1, start = 0, now = 0, next_frame = 0, next_status = 0, aligned_at = -1, worst = 0;
 	int64_t vts_ns = 0;
+	const std::string data = getenv("PSVR2_LHSYNC_DIR") != nullptr ? getenv("PSVR2_LHSYNC_DIR") : ".";
+	bool asked = false, let_go = false;
 	std::mt19937 rng(1);
 	std::normal_distribution<double> noise(0, 1);
 	while (std::getline(in, line)) {
@@ -558,7 +561,14 @@ main(int argc, char **argv)
 				next_frame = now + 1 / 90.;
 				provider->RunFrame();
 			}
+			if (realign && !asked && now > 45) {
+				asked = true;
+				std::ofstream(data + "\\realign") << "x";
+			}
 			const bool moved = norm(shown(devices[5].last) - device[1]) > 0.01;
+			if (asked && now > 48 && !moved) {
+				let_go = true;
+			}
 			if (moved) {
 				aligned_at = aligned_at < 0 ? now : aligned_at;
 				double off = 0;
@@ -621,6 +631,16 @@ main(int argc, char **argv)
 	check(norm(stranger - V3{1, 2, 3}) < 1e-9, "devices of other drivers are left alone");
 	check(norm(head_off) < 1e-6, "so is the headset");
 	check(presses > 1000 && lost_presses == 0, "controllers' buttons get through");
+	if (realign) {
+		std::ifstream log(data + "\\psvr2-lhsync.log");
+		int aligned = 0, starts = 0;
+		for (std::string l; std::getline(log, l);) {
+			aligned += l.find("aligned with the base stations") != std::string::npos;
+			starts += l.find("starting over, as asked") != std::string::npos;
+		}
+		check(asked && starts == 1 && aligned == 2, "it lined up again when asked");
+		check(!let_go, "and devices stayed where they were meanwhile");
+	}
 	check(after < 1e-9, "nothing is moved once SteamVR is done with the add-on");
 	check(read > 1000000, "Sony's driver still gets its data");
 	if (room != nullptr) {

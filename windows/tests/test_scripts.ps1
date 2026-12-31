@@ -20,6 +20,7 @@ function Run($script, [string[]]$more) {
     $script:code = $LASTEXITCODE
 }
 New-Item -ItemType Directory -Force "$root\Local\openvr", "$root\out" | Out-Null
+$here = (Get-Location).Path
 Push-Location $root
 try {
     Run install
@@ -89,6 +90,28 @@ try {
     Write-Host $system
     Check ($system -match 'SteamVR: 2.9.9' -and $system -match 'driver_lighthouse.dll' -and
         $system -match 'activateMultipleDrivers: True' -and $system -match 'blocked_by_safe_mode: True') 'system.txt is complete'
+
+    # The status window, and pictures of it to look at.
+    $pictures = Join-Path $here 'pictures'
+    New-Item -ItemType Directory -Force $pictures | Out-Null
+    function Status-Is($name, $status, $want, [string[]]$more) {
+        if ($null -ne $status) { [IO.File]::WriteAllText("$data\status.txt", ($status -join "`r`n") + "`r`n") }
+        Run status (@('-Picture', "$pictures\$name.png") + $more)
+        Check ($code -eq 0 -and $text -match $want -and (Test-Path "$pictures\$name.png")) "status window: $name"
+    }
+    $lines = 'psvr2-lhsync v9.9.9 123456789', '', '[ok]   Sony''s driver found: driver_playstation_vr2.dll through WinUSB',
+        '[ok]   Headset sends its motion', '[ok]   Headset tracks itself', '[ok]   Headset''s cameras report lights',
+        '[ok]   Camera calibration known', '[ok]   SteamVR''s space understood (move your head about, slowly)',
+        '[ok]   Base stations: 2 (2 or more needed)', '[ok]   Lighthouse controllers and trackers: 2'
+    Remove-Item -Force "$data\status.txt", "$data\realign" -ErrorAction SilentlyContinue
+    Status-Is 'nothing' $null 'SteamVR is not running \| Nothing yet'
+    Status-Is 'starting' ($lines[0..3] + ($lines[4..9] -replace 'ok', '..') + '[..]   Aligned (look around the room, at every base station)') 'Getting ready'
+    Status-Is 'searching' ($lines + '[..]   Aligned (look around the room, at every base station)') 'Lining up\.\.\.'
+    Status-Is 'restart' (@($lines[0], '', '[!!]   Close SteamVR and start it again once, a setting was changed') + $lines[2..9]) 'Restart SteamVR once'
+    Status-Is 'stopped' (@('SteamVR is not running. This is how it was before it stopped:', '') + $lines + '[ok]   ALIGNED') 'SteamVR is not running \| Start SteamVR' @('-Press')
+    Check (-not (Test-Path "$data\realign")) 'no realigning without SteamVR'
+    Status-Is 'aligned' ($lines + '[ok]   ALIGNED') '^\s*Lined up \|' @('-Press')
+    Check (Test-Path "$data\realign") 'the button asks to line up again'
 
     Run uninstall
     Check ($code -eq 0 -and -not (Test-Path $dir) -and (Test-Path $data)) 'uninstall'
