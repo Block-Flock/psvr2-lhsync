@@ -54,10 +54,11 @@ jobs:
             }
           }
           $script:bad = 0
-          Finish @((Start-One sony winusb @()), (Start-One toolkit libusb @('norecord')),
-            (Start-One realign winusb @('realign')))
+          Finish @((Start-One sony winusb @()), (Start-One toolkit libusb @('norecord')))
           # Afterwards, as every program sees the room.
           Finish @(Start-One openhouse winusb @('room'))
+          # On its own: they run in real time, and three at once are too much for the runner.
+          Finish @(Start-One realign winusb @('realign'))
           exit $script:bad
       - uses: actions/upload-artifact@v4
         if: always()
