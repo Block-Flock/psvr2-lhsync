@@ -38,10 +38,10 @@ The button says **Update** then.
 1. Turn on the base stations and your controllers or trackers.
 2. Open **PSVR2 LHsync** from the Start menu. The window shows what works already, and turns green once everything is lined up.
    You can leave it open and look at it from VR with SteamVR's desktop view.
-3. If **Camera calibration known** doesn't get its check mark, turn the headset off and on once while SteamVR keeps running.
+3. If **Headset recognized** doesn't get its check mark, turn the headset off and on once while SteamVR keeps running.
 4. Put the headset on and look around slowly, at every base station, for two or three minutes. When it works, your controllers
    jump to where your hands are. With only two base stations it can take longer, and moving your hands helps to tell them apart.
-5. If **Headset's cameras report lights** doesn't get its check mark, turn on the Sense controllers, wait a minute, and look again. Please tell
+5. If **Headset cameras are working** doesn't get its check mark, turn on the Sense controllers, wait a minute, and look again. Please tell
    us if that changed anything. It has only been used with them on, so we don't know yet if it works without.
 6. If it aligned: play a bit, and see if your hands stay in the right place.
 7. If your hands are off and stay off, or it doesn't line up for minutes, press **Realign** in the window. It forgets what

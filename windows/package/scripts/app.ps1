@@ -47,6 +47,15 @@ function New-Button($x, $w, $caption, $color) {
     $b.FlatAppearance.BorderSize = 0
     $b.BackColor = $color
     $b.ForeColor = [Drawing.Color]::White
+    $b.TabStop = $false
+    # Windows writes on disabled buttons in black, which can't be read here.
+    $b.Add_Paint({
+        param($sender, $e)
+        if ($sender.Enabled) { return }
+        $e.Graphics.Clear($sender.BackColor)
+        [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $sender.Text, $sender.Font, $sender.ClientRectangle, $grey,
+            [Windows.Forms.TextFormatFlags]'HorizontalCenter, VerticalCenter')
+    })
     $b
 }
 
@@ -121,6 +130,7 @@ function Update-Window {
     $main.Text = $caption
     $main.Enabled = -not $busy -and ($caption -ne 'Realign' -or ($running -and -not $asked))
     $main.BackColor = if ($main.Enabled) { $blue } else { $panel }
+    $form.ActiveControl = $null # So that no key presses a button by accident.
     $logs.Enabled = -not $busy
     $remove.Enabled = -not $busy -and $installed
     $note.Text = if ($caption -eq 'Realign') { 'Hands off? Realign forgets the alignment and finds it again.' } else { '' }
@@ -170,12 +180,28 @@ function Update-Window {
             $ok = $steps[$i].Groups[1].Value -eq 'ok'
             $mark.Text = [string]$(if ($ok) { [char]0x2713 } else { [char]0x2022 })
             $mark.ForeColor = if (-not $running) { $grey } elseif ($ok) { $green } else { $amber }
-            $words = $steps[$i].Groups[2].Value -replace ': driver_playstation.*$', ''
-            $what.Text = $words -replace '^ALIGNED$', 'Lined up' -replace '^Aligned \(', 'Lined up ('
+            $what.Text = Get-Plain $steps[$i].Groups[2].Value
             $what.ForeColor = if ($running) { $text } else { $dim }
         }
     }
     $version.Text = if ($installed) { [regex]::Match($raw, '(?m)^psvr2-lhsync .+?(?=\s*$)').Value } else { '' }
+}
+
+# The add-on's words for the log, in plain ones.
+function Get-Plain($words) {
+    switch -Regex ($words) {
+        '^Sony' { return 'PS VR2 driver found' }
+        '^Headset sends' { return 'Headset is on' }
+        '^Headset tracks' { return 'Headset is tracking' }
+        '^Headset.s cameras' { return 'Headset cameras are working' }
+        '^Camera calibration' { return 'Headset recognized' }
+        '^SteamVR.s space' { return 'Matched up with SteamVR (move your head around)' }
+        '^Base stations: (\d+)' { return "Base stations: $($Matches[1]) (at least 2 needed)" }
+        '^Lighthouse controllers and trackers: (\d+)' { return "Controllers and trackers: $($Matches[1])" }
+        '^ALIGNED$' { return 'Lined up' }
+        '^Aligned \(' { return 'Lined up (look around at every base station)' }
+    }
+    return $words
 }
 
 # Runs one of the other scripts without a window of its own.

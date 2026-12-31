@@ -8,6 +8,7 @@ $VrPathReg = (Resolve-Path $VrPathReg).Path
 $root = Join-Path ([IO.Path]::GetTempPath()) "lhsync scripts $PID"
 $old = $env:LOCALAPPDATA
 $env:LOCALAPPDATA = "$root\Local"
+$env:VRPATHREG_CALLS = "$root\vrpathreg-calls.txt"
 $failed = 0
 function Check($ok, $what) {
     if ($ok) { Write-Host "ok: $what" } else { Write-Host "FAILED: $what"; $script:failed++ }
@@ -112,6 +113,8 @@ try {
     Window-Is 'stopped' (@('SteamVR is not running. This is how it was before it stopped:', '') + $lines + '[ok]   ALIGNED') 'Ready for SteamVR' @('-Press', 'main')
     Check (-not (Test-Path "$data\realign")) 'no realigning without SteamVR'
     Window-Is 'aligned' ($lines + '[ok]   ALIGNED') 'Lined up' @('-Press', 'main')
+    Check ($text -match 'PS VR2 driver found' -and $text -match 'Headset recognized' -and
+        $text -match 'Base stations: 2 \(at least 2 needed\)' -and $text -notmatch 'calibration|space') 'in plain words'
     Check (Test-Path "$data\realign") 'the button asks to line up again'
 
     # Logs with the button.
